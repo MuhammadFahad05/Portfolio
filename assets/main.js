@@ -16,7 +16,7 @@ $$('.grow,.sunphoto').forEach(e=>seen.observe(e));
 /* hero hills lean with the pointer */
 const hero=$('.hero');
 if(hero&&!calm&&matchMedia('(hover:hover)').matches){
-  const hills=$$('.hills path',hero);
+  const hills=$$('.hills g',hero);
   hero.addEventListener('pointermove',e=>{const x=e.clientX/innerWidth-.5;hills.forEach((h,i)=>h.style.translate=`${-x*(i+1)*14}px 0`)});
 }
 
@@ -26,18 +26,18 @@ if(cv){
   const cx=cv.getContext('2d'),steps=$$('.steps li'),N=60;
   let W=0,H=0,step=0,run=false,t0=0;
   const rnd=i=>{const s=Math.sin(i*127.1+3)*43758.5;return s-Math.floor(s)};
-  const dots=Array.from({length:N},(_,i)=>({x:0,y:0,r:0,c:[53,16,58],i}));
-  const INK=[53,16,58],PINK=[209,44,110],CORAL=[255,125,94],GREY=[205,172,192],GOLD=[240,168,20];
+  const dots=Array.from({length:N},(_,i)=>({x:0,y:0,r:0,c:[15,28,46],i}));
+  const INK=[15,28,46],COPPER=[176,76,16],BLUE=[47,113,153],GREY=[168,185,199],GOLD=[230,160,32];
   const pack=(k,cx0,cy0,g)=>{const a=k*2.39996,d=g*Math.sqrt(k+.4);return[cx0+Math.cos(a)*d,cy0+Math.sin(a)*d]};
   const goal=(d,t)=>{
     const i=d.i,m=Math.min(W,H),u=m/26;
-    if(step===0)return{x:W*(.08+.84*rnd(i))+Math.sin(t/1400+i)*7,y:H*(.1+.8*rnd(i+99))+Math.cos(t/1600+i*2)*7,r:u*(.35+.6*rnd(i+7)),c:[INK,CORAL,PINK,GOLD][i%4]};
-    if(step===1){const g=i%3,[x,y]=pack(Math.floor(i/3),W*(.19+.31*g),H*.5,Math.min(u*1.18,W*.031));return{x,y,r:Math.min(u*.52,W*.0135),c:[CORAL,PINK,GOLD][g]}}
+    if(step===0)return{x:W*(.08+.84*rnd(i))+Math.sin(t/1400+i)*7,y:H*(.1+.8*rnd(i+99))+Math.cos(t/1600+i*2)*7,r:u*(.35+.6*rnd(i+7)),c:[INK,BLUE,COPPER,GOLD][i%4]};
+    if(step===1){const g=i%3,[x,y]=pack(Math.floor(i/3),W*(.19+.31*g),H*.5,Math.min(u*1.18,W*.031));return{x,y,r:Math.min(u*.52,W*.0135),c:[BLUE,COPPER,GOLD][g]}}
     if(step===2){const g=i%10===0?0:i%10===5?2:1;
-      if(g===1){const k=i-Math.floor(i/10)-(i%10>0?1:0)-(i%10>5?1:0)-Math.floor(i/10);const[x,y]=pack(Math.max(0,k),W*.5,H*.5,u*1.25);return{x,y,r:u*.64,c:PINK}}
+      if(g===1){const k=i-Math.floor(i/10)-(i%10>0?1:0)-(i%10>5?1:0)-Math.floor(i/10);const[x,y]=pack(Math.max(0,k),W*.5,H*.5,u*1.25);return{x,y,r:u*.64,c:COPPER}}
       const[x,y]=pack(Math.floor(i/10),W*(g?.94:.06),H*.5,u*.8);return{x,y,r:u*.3,c:GREY}}
     const cols=W>H*1.1?12:H>W*1.25?6:10,rows=N/cols,s=Math.min(W*.92/cols,H*.8/rows),on=i===Math.floor(N*.62);
-    return{x:W/2+(i%cols-(cols-1)/2)*s,y:H/2+(Math.floor(i/cols)-(rows-1)/2)*s,r:s*(on?.46:.3),c:on?PINK:GREY};
+    return{x:W/2+(i%cols-(cols-1)/2)*s,y:H/2+(Math.floor(i/cols)-(rows-1)/2)*s,r:s*(on?.46:.3),c:on?COPPER:GREY};
   };
   const paint=t=>{
     cx.clearRect(0,0,W,H);
@@ -61,7 +61,7 @@ const strips=$('.strips'),closing=$('.closing'),orb=$('.orb'),journey=$('.journe
 const top0=()=>$('header.top').offsetHeight;
 let chapters=[],nodes=[],track,stage,lit,dawn,sky,cur=-1;
 const rise=t=>84-66*Math.pow(t,1.35),posX=t=>8+84*t;
-const SKY=[['#1d0726','#4a1248'],['#2c0b38','#7b1e6a'],['#471253','#b0286f'],['#6b1b66','#e0486f'],['#ff9a78','#ffc06f'],['#ffd45c','#ffe9a8']];
+const SKY=[['#070f1a','#12263c'],['#0c1a2c','#17456b'],['#102b45','#1f628f'],['#17456b','#a8551a'],['#86b4cf','#f2b33d'],['#f2b33d','#fbe2a6']];
 const hex=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)),mix=(a,b,t)=>`rgb(${hex(a).map((v,i)=>Math.round(v+(hex(b)[i]-v)*t))})`;
 if(journey&&!calm&&innerHeight>=600){
   journey.classList.add('pinned');
