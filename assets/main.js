@@ -13,6 +13,13 @@ addEventListener('keydown',e=>{if(e.key==='Escape'&&nav.classList.contains('open
 const seen=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');seen.unobserve(e.target)}}),{threshold:.3});
 $$('.grow,.sunphoto').forEach(e=>seen.observe(e));
 
+/* videos: a big play button first, native controls after; one plays at a time */
+const reels=$$('.reel video');
+reels.forEach(v=>{const b=v.nextElementSibling;v.controls=false;b.hidden=false;
+  b.onclick=()=>{b.hidden=true;v.controls=true;v.play().catch(()=>{});v.focus()};
+  v.addEventListener('play',()=>{b.hidden=true;v.controls=true;reels.forEach(o=>o!==v&&o.pause())});
+  v.addEventListener('ended',()=>{if(document.fullscreenElement)document.exitFullscreen();v.controls=false;v.load();b.hidden=false})});
+
 /* hero hills lean with the pointer */
 const hero=$('.hero,.head');
 if(hero&&!calm&&matchMedia('(hover:hover)').matches){

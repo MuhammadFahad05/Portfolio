@@ -342,3 +342,18 @@ form p{font-size:.95rem}
 @media(max-width:860px){.reach{grid-template-columns:minmax(0,1fr)}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}@view-transition{navigation:none}}
 @media(max-width:400px){.name{font-size:1rem}.top .wrap{gap:12px}.hero h1{font-size:2.6rem}}
+
+/* videos */
+.reels{list-style:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(20px,3vw,44px);margin-top:clamp(28px,4vw,48px)}
+.screen{position:relative;aspect-ratio:9/16;border-radius:26px;overflow:hidden;background:var(--ink)}
+.screen video{display:block;width:100%;height:100%;object-fit:cover}
+.play{position:absolute;inset:0;width:100%;padding:0;border:0;background:none;cursor:pointer}
+.play[hidden]{display:none}
+.play svg{position:absolute;left:50%;bottom:7%;width:84px;height:84px;margin-left:-42px;border-radius:50%;background:var(--sun);fill:var(--ink);transition:scale .25s,background .25s}
+.play:hover svg{scale:1.1;background:#fff}
+.play:focus-visible{outline-offset:-8px;border-radius:26px;outline-color:var(--sun)}
+.videos{scroll-margin-top:90px}
+.reel h3{margin-top:22px;font-size:clamp(1.25rem,1.9vw,1.6rem);line-height:1.15}
+.reel p{margin-top:8px;color:var(--soft)}
+.reel .len{white-space:nowrap;font-weight:600;color:var(--ink);margin-left:.35em}
+@media(max-width:760px){.reels{display:flex;gap:16px;overflow-x:auto;scroll-snap-type:x mandatory;--gut:max(20px,4vw);margin-inline:calc(var(--gut)*-1);padding-inline:var(--gut);scroll-padding-inline:var(--gut);padding-bottom:12px}.reel{flex:0 0 min(76%,320px);scroll-snap-align:start}}
