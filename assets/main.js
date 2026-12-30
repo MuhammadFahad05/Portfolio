@@ -14,11 +14,22 @@ const seen=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.ta
 $$('.grow,.sunphoto').forEach(e=>seen.observe(e));
 
 /* hero hills lean with the pointer */
-const hero=$('.hero');
+const hero=$('.hero,.head');
 if(hero&&!calm&&matchMedia('(hover:hover)').matches){
   const hills=$$('.hills g',hero);
   hero.addEventListener('pointermove',e=>{const x=e.clientX/innerWidth-.5;hills.forEach((h,i)=>h.style.translate=`${-x*(i+1)*14}px 0`)});
 }
+
+/* a marker travels its path once: the climber on About, the paper plane on Contact */
+$$('[data-along]').forEach(el=>{
+  if(calm)return;
+  const path=$(el.dataset.along),len=path.getTotalLength(),dur=+el.dataset.dur,turn=el.hasAttribute('data-turn');
+  let t0;
+  const go=t=>{t0??=t;const k=clamp((t-t0-500)/dur),p=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2,a=path.getPointAtLength(p*len),b=path.getPointAtLength(Math.max(0,p*len-2)),c=path.getPointAtLength(Math.min(len,p*len+2));
+    el.setAttribute('transform',`translate(${a.x} ${a.y})`+(turn?` rotate(${Math.atan2(c.y-b.y,c.x-b.x)*180/Math.PI})`:''));
+    if(k<1)requestAnimationFrame(go)};
+  requestAnimationFrame(go);
+});
 
 /* campaign: the same sixty dots rearrange for each step */
 const cv=$('#dots');
