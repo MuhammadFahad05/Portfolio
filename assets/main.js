@@ -40,7 +40,7 @@ if(cv){
     if(!calm)items.forEach((li,i)=>li.classList.toggle('on',i===(p<.2?0:p<.7?1:2)));else items.forEach(li=>li.classList.add('on'));
     cx.clearRect(0,0,W,H);
     const s=Math.max(1.6,pts.g*.42),gap=Math.min(W/10,H/6)*.86,R=Math.min(W,H);
-    cx.fillStyle='#e4f2c4';
+    cx.fillStyle='#efe9e6';
     cx.globalAlpha=(.62-.4*a)*(1-b);
     if(cx.globalAlpha>.005)for(let i=0;i<N;i++){if(pickAt.has(i))continue;const q=pts[i];cx.fillRect(q[0]-s/2,q[1]-s/2,s,s)}
     [...picked.keys()].sort((a,b)=>(a===34)-(b===34)).forEach(k=>{
@@ -48,7 +48,7 @@ if(cv){
       let x=q[0]+(tx-q[0])*b,y=q[1]+(ty-q[1])*b,rd=s/2+(s*.9)*a*(1-b)+gap*.3*b;
       if(one){x+=(W/2-x)*c;y+=(H/2-y)*c;rd+=(R*.3-rd)*c}
       cx.globalAlpha=one?1:Math.max(.62,a)*(1-c*.88);
-      cx.fillStyle=one&&(c>0||calm)?'#ff6b4a':'#e4f2c4';
+      cx.fillStyle=one&&(c>0||calm)?'#ff6a13':'#efe9e6';
       cx.beginPath();cx.arc(x,y,rd,0,7);cx.fill();
     });
     cx.globalAlpha=1;
@@ -83,4 +83,16 @@ if(form)form.addEventListener('submit',e=>{
   else window.open('https://wa.me/923183368558?text='+encodeURIComponent(body),'_blank','noopener');
   $('#sent').textContent=mail?'Your email app should open with the message ready. Press send there.':'WhatsApp should open with the message ready. Press send there.';
 });
+
+/* certificates open larger on the same page */
+const zoom=$$('[data-zoom]');
+if(zoom.length){
+  const d=document.createElement('dialog');d.innerHTML='<form method="dialog"><button class="btn dark">Close</button></form><img alt="">';document.body.append(d);
+  zoom.forEach(a=>a.addEventListener('click',e=>{e.preventDefault();const t=$('img',a),i=$('img',d);i.src=a.href;i.alt=t.alt;d.showModal()}));
+  d.addEventListener('click',e=>{if(e.target===d)d.close()});
+}
+
+/* the two tapes slide as the contents section passes */
+const toc=$('.toc');
+if(toc&&!calm){const run=()=>toc.style.setProperty('--s',Math.round(clamp(innerHeight-toc.getBoundingClientRect().top,0,1600)*.35));addEventListener('scroll',()=>requestAnimationFrame(run),{passive:true});run()}
 }
