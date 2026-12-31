@@ -1,132 +1,98 @@
 {
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
 const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
-const clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v));
+const clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v)),ease=x=>x<.5?2*x*x:1-Math.pow(-2*x+2,2)/2;
 
 /* mobile menu */
 const menu=$('.menu'),nav=$('#nav');
-const setMenu=o=>{nav.classList.toggle('open',o);menu.setAttribute('aria-expanded',o);menu.textContent=o?'Close':'Menu'};
+const setMenu=o=>{nav.classList.toggle('open',o);menu.setAttribute('aria-expanded',o);menu.textContent=o?'Close':'Menu';document.body.style.overflow=o?'hidden':''};
 menu.onclick=()=>setMenu(!nav.classList.contains('open'));
+$$('a',nav).forEach(a=>a.addEventListener('click',()=>setMenu(false)));
 addEventListener('keydown',e=>{if(e.key==='Escape'&&nav.classList.contains('open')){setMenu(false);menu.focus()}});
 
-/* charts and photos play once when they come into view */
-const seen=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');seen.unobserve(e.target)}}),{threshold:.3});
-$$('.grow,.sunphoto').forEach(e=>seen.observe(e));
+/* charts grow once, when they come into view */
+const seen=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');seen.unobserve(e.target)}}),{threshold:.2});
+$$('.grow').forEach(e=>seen.observe(e));
 
-/* videos: a big play button first, native controls after; one plays at a time */
+/* one lead: 3,847 impressions, 60 clicks, 1 conversion. Every dot is one impression. */
+const cv=$('#dots');
+if(cv){
+  const cx=cv.getContext('2d'),sec=$('#path'),items=$$('#path li'),N=3847;
+  let W=0,H=0,pts=[],picked=[],pickAt=new Map(),last=-1;
+  const layout=()=>{
+    const r=cv.getBoundingClientRect(),d=Math.min(2,devicePixelRatio||1);
+    if(!r.width)return;
+    W=r.width;H=r.height;cv.width=W*d;cv.height=H*d;cx.setTransform(d,0,0,d,0,0);
+    const cols=Math.ceil(Math.sqrt(N*W/H)),rows=Math.ceil(N/cols),g=Math.min(W/cols,H/rows);
+    pts=Array.from({length:N},(_,i)=>[(i%cols+.5)*W/cols,(Math.floor(i/cols)+.5)*H/rows]);
+    pts.g=g;picked=[];
+    for(let k=0;k<60;k++)picked.push(Math.floor(k*N/60+((k*k*37+k*17)%61)));
+    pickAt=new Map(picked.map((p,k)=>[p,k]));last=-1;draw();
+  };
+  const progress=()=>{
+    if(calm)return .5;
+    const r=sec.getBoundingClientRect(),run=r.height-innerHeight;
+    return run>0?clamp(-(r.top-76)/run):1;
+  };
+  const draw=()=>{
+    const p=progress();if(Math.abs(p-last)<.0005)return;last=p;
+    const a=calm?1:clamp((p-.12)/.16),b=calm?0:ease(clamp((p-.32)/.24)),c=calm?0:ease(clamp((p-.68)/.2));
+    if(!calm)items.forEach((li,i)=>li.classList.toggle('on',i===(p<.2?0:p<.7?1:2)));else items.forEach(li=>li.classList.add('on'));
+    cx.clearRect(0,0,W,H);
+    const s=Math.max(1.6,pts.g*.42),gap=Math.min(W/10,H/6)*.86,R=Math.min(W,H);
+    cx.fillStyle='#efe9e6';
+    cx.globalAlpha=(.62-.4*a)*(1-b);
+    if(cx.globalAlpha>.005)for(let i=0;i<N;i++){if(pickAt.has(i))continue;const q=pts[i];cx.fillRect(q[0]-s/2,q[1]-s/2,s,s)}
+    [...picked.keys()].sort((a,b)=>(a===34)-(b===34)).forEach(k=>{
+      const i=picked[k],q=pts[i],one=k===34,tx=W/2+(k%10-4.5)*gap,ty=H/2+(Math.floor(k/10)-2.5)*gap;
+      let x=q[0]+(tx-q[0])*b,y=q[1]+(ty-q[1])*b,rd=s/2+(s*.9)*a*(1-b)+gap*.3*b;
+      if(one){x+=(W/2-x)*c;y+=(H/2-y)*c;rd+=(R*.3-rd)*c}
+      cx.globalAlpha=one?1:Math.max(.62,a)*(1-c*.88);
+      cx.fillStyle=one&&(c>0||calm)?'#ff6a13':'#efe9e6';
+      cx.beginPath();cx.arc(x,y,rd,0,7);cx.fill();
+    });
+    cx.globalAlpha=1;
+  };
+  new ResizeObserver(layout).observe(cv);
+  let tick=false;
+  addEventListener('scroll',()=>{if(!tick){tick=true;requestAnimationFrame(()=>{tick=false;draw()})}},{passive:true});
+}
+
+/* videos: a play button first, native controls after; one plays at a time */
 const reels=$$('.reel video');
 reels.forEach(v=>{const b=v.nextElementSibling;v.controls=false;b.hidden=false;
   b.onclick=()=>{b.hidden=true;v.controls=true;v.play().catch(()=>{});v.focus()};
   v.addEventListener('play',()=>{b.hidden=true;v.controls=true;reels.forEach(o=>o!==v&&o.pause())});
   v.addEventListener('ended',()=>{if(document.fullscreenElement)document.exitFullscreen();v.controls=false;v.load();b.hidden=false})});
 
-/* hero hills lean with the pointer */
-const hero=$('.hero,.head');
-if(hero&&!calm&&matchMedia('(hover:hover)').matches){
-  const hills=$$('.hills g',hero);
-  hero.addEventListener('pointermove',e=>{const x=e.clientX/innerWidth-.5;hills.forEach((h,i)=>h.style.translate=`${-x*(i+1)*14}px 0`)});
-}
-
-/* a marker travels its path once: the climber on About, the paper plane on Contact */
-$$('[data-along]').forEach(el=>{
-  if(calm)return;
-  const path=$(el.dataset.along),len=path.getTotalLength(),dur=+el.dataset.dur,turn=el.hasAttribute('data-turn');
-  let t0;
-  const go=t=>{t0??=t;const k=clamp((t-t0-500)/dur),p=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2,a=path.getPointAtLength(p*len),b=path.getPointAtLength(Math.max(0,p*len-2)),c=path.getPointAtLength(Math.min(len,p*len+2));
-    el.setAttribute('transform',`translate(${a.x} ${a.y})`+(turn?` rotate(${Math.atan2(c.y-b.y,c.x-b.x)*180/Math.PI})`:''));
-    if(k<1)requestAnimationFrame(go)};
-  requestAnimationFrame(go);
-});
-
-/* campaign: the same sixty dots rearrange for each step */
-const cv=$('#dots');
-if(cv){
-  const cx=cv.getContext('2d'),steps=$$('.steps li'),N=60;
-  let W=0,H=0,step=0,run=false,t0=0;
-  const rnd=i=>{const s=Math.sin(i*127.1+3)*43758.5;return s-Math.floor(s)};
-  const dots=Array.from({length:N},(_,i)=>({x:0,y:0,r:0,c:[15,28,46],i}));
-  const INK=[15,28,46],COPPER=[176,76,16],BLUE=[47,113,153],GREY=[168,185,199],GOLD=[230,160,32];
-  const pack=(k,cx0,cy0,g)=>{const a=k*2.39996,d=g*Math.sqrt(k+.4);return[cx0+Math.cos(a)*d,cy0+Math.sin(a)*d]};
-  const goal=(d,t)=>{
-    const i=d.i,m=Math.min(W,H),u=m/26;
-    if(step===0)return{x:W*(.08+.84*rnd(i))+Math.sin(t/1400+i)*7,y:H*(.1+.8*rnd(i+99))+Math.cos(t/1600+i*2)*7,r:u*(.35+.6*rnd(i+7)),c:[INK,BLUE,COPPER,GOLD][i%4]};
-    if(step===1){const g=i%3,[x,y]=pack(Math.floor(i/3),W*(.19+.31*g),H*.5,Math.min(u*1.18,W*.031));return{x,y,r:Math.min(u*.52,W*.0135),c:[BLUE,COPPER,GOLD][g]}}
-    if(step===2){const g=i%10===0?0:i%10===5?2:1;
-      if(g===1){const k=i-Math.floor(i/10)-(i%10>0?1:0)-(i%10>5?1:0)-Math.floor(i/10);const[x,y]=pack(Math.max(0,k),W*.5,H*.5,u*1.25);return{x,y,r:u*.64,c:COPPER}}
-      const[x,y]=pack(Math.floor(i/10),W*(g?.94:.06),H*.5,u*.8);return{x,y,r:u*.3,c:GREY}}
-    const cols=W>H*1.1?12:H>W*1.25?6:10,rows=N/cols,s=Math.min(W*.92/cols,H*.8/rows),on=i===Math.floor(N*.62);
-    return{x:W/2+(i%cols-(cols-1)/2)*s,y:H/2+(Math.floor(i/cols)-(rows-1)/2)*s,r:s*(on?.46:.3),c:on?COPPER:GREY};
-  };
-  const paint=t=>{
-    cx.clearRect(0,0,W,H);
-    const k=calm?1:.085;
-    for(const d of dots){const g=goal(d,calm?0:t);
-      d.x+=(g.x-d.x)*k;d.y+=(g.y-d.y)*k;d.r+=(g.r-d.r)*k;d.c=d.c.map((v,j)=>v+(g.c[j]-v)*k);
-      cx.fillStyle=`rgb(${d.c.map(Math.round)})`;cx.beginPath();cx.arc(d.x,d.y,Math.max(0,d.r),0,7);cx.fill();}
-  };
-  const loop=t=>{if(!run)return;paint(t);requestAnimationFrame(loop)};
-  const size=()=>{const r=cv.getBoundingClientRect(),q=Math.min(2,devicePixelRatio||1);
-    if(!W)dots.forEach(d=>{d.x=r.width/2;d.y=r.height/2});
-    W=r.width;H=r.height;cv.width=W*q;cv.height=H*q;cx.setTransform(q,0,0,q,0,0);paint(0)};
-  const cvResize=new ResizeObserver(size);cvResize.observe(cv);
-  const cvSeen=new IntersectionObserver(([e])=>{const was=run;run=e.isIntersecting&&!calm;if(run&&!was)requestAnimationFrame(loop)});cvSeen.observe(cv);
-  const stepSeen=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){step=steps.indexOf(e.target);steps.forEach((s,i)=>s.classList.toggle('on',i===step));if(calm)paint(0)}}),{rootMargin:innerWidth<=760?'-62% 0px -37% 0px':'-50% 0px -49% 0px'});
-  steps.forEach(s=>stepSeen.observe(s));steps[0].classList.add('on');
-}
-
-/* everything tied to scroll position */
-const strips=$('.strips'),closing=$('.closing'),orb=$('.orb'),journey=$('.journey');
-const top0=()=>$('header.top').offsetHeight;
-let chapters=[],nodes=[],track,stage,lit,dawn,sky,cur=-1;
-const rise=t=>84-66*Math.pow(t,1.35),posX=t=>8+84*t;
-const SKY=[['#070f1a','#12263c'],['#0c1a2c','#17456b'],['#102b45','#1f628f'],['#17456b','#a8551a'],['#86b4cf','#f2b33d'],['#f2b33d','#fbe2a6']];
-const hex=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)),mix=(a,b,t)=>`rgb(${hex(a).map((v,i)=>Math.round(v+(hex(b)[i]-v)*t))})`;
-if(journey&&!calm&&innerHeight>=600){
-  journey.classList.add('pinned');
-  track=$('.track',journey);stage=$('.stage',journey);sky=$('.sky',journey);chapters=$$('.chapter',journey);
-  const pts=Array.from({length:61},(_,i)=>`${posX(i/60)},${rise(i/60)}`).join(' ');
-  sky.innerHTML=`<div class="dawn"></div><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><polyline class="dim" points="${pts}"/></svg><svg class="lit" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><polyline points="${pts}"/></svg>`;
-  lit=$('.lit',sky);dawn=$('.dawn',sky);
-  nodes=chapters.map((c,i)=>{const b=document.createElement('button'),t=i/5;b.className='node';b.type='button';b.style.left=posX(t)+'%';b.style.top=rise(t)+'%';
-    b.setAttribute('aria-label','Go to chapter: '+$('h3',c).textContent);
-    b.innerHTML='<svg viewBox="-10 -10 20 20" aria-hidden="true"><path d="M0-10C1-2 2-1 10 0 2 1 1 2 0 10-1 2-2 1-10 0-2-1-1-2 0-10Z"/></svg><span></span>';$('span',b).textContent=c.dataset.short;
-    b.onclick=()=>scrollTo({top:track.getBoundingClientRect().top+scrollY-top0()+(track.offsetHeight-stage.offsetHeight)*(i+.5)/6,behavior:'smooth'});
-    sky.append(b);return b});
-}
-const frame=()=>{
-  tick=false;
-  if(strips&&!calm){const r=strips.getBoundingClientRect();if(r.bottom>0&&r.top<innerHeight){const p=(innerHeight-r.top)/(innerHeight+r.height);
-    $$('.strip',strips).forEach((s,i)=>{const span=s.scrollWidth-innerWidth;s.style.setProperty('--x',-(i?1-p:p)*span*.8-span*.1+'px')})}}
-  if(orb&&!calm){const r=closing.getBoundingClientRect();orb.style.setProperty('--y',70-85*clamp((innerHeight-r.top)/r.height)+'%')}
-  if(track){
-    const r=track.getBoundingClientRect(),p=clamp((top0()-r.top)/(r.height-stage.offsetHeight)),at=clamp(p*6-.5,0,5),n=Math.min(5,Math.floor(p*6)),a=Math.floor(at),b=Math.min(5,a+1),f=at-a;
-    sky.style.background=`linear-gradient(${mix(SKY[a][0],SKY[b][0],f)},${mix(SKY[a][1],SKY[b][1],f)})`;
-    sky.classList.toggle('day',at>3.4);
-    lit.style.clipPath=`inset(0 ${100-posX(at/5)}% 0 0)`;
-    dawn.style.top=100-clamp((at-1.6)/3.4)*52+'%';
-    if(n!==cur){cur=n;chapters.forEach((c,i)=>c.classList.toggle('on',i===n));nodes.forEach((c,i)=>c.classList.toggle('on',i<=n))}
-  }
-};
-let tick=false;
-const ask=()=>{if(!tick){tick=true;requestAnimationFrame(frame)}};
-addEventListener('scroll',ask,{passive:true});addEventListener('resize',ask);addEventListener('load',ask);frame();
-
-/* project filter */
+/* case study filter; a link from the chart always shows its case */
 const filters=$$('.filters button');
-filters.forEach(b=>b.onclick=()=>{
-  filters.forEach(x=>x.setAttribute('aria-pressed',x===b));
-  let n=0;$$('.case').forEach(c=>{c.hidden=b.dataset.f!=='all'&&c.dataset.kind!==b.dataset.f;if(!c.hidden)n++});
-  $('#count').textContent=n+(n===1?' project shown':' projects shown');
-});
+const show=f=>{let n=0;filters.forEach(x=>x.setAttribute('aria-pressed',x.dataset.f===f));
+  $$('.case').forEach(c=>{c.hidden=f!=='All'&&c.dataset.kind!==f;if(!c.hidden)n++});
+  $('#count').textContent=n+(n===1?' case study shown':' case studies shown')};
+filters.forEach(b=>b.onclick=()=>show(b.dataset.f));
+$$('.gantt a').forEach(a=>a.addEventListener('click',()=>show('All')));
 
 /* contact form: opens WhatsApp or the visitor's email app with the message filled in */
 const form=$('#msg');
 if(form)form.addEventListener('submit',e=>{
   e.preventDefault();
-  const d=new FormData(form),name=d.get('name').trim(),about=d.get('about'),msg=d.get('message').trim();
+  const d=new FormData(form),name=d.get('name').trim(),about=d.get('about'),msg=d.get('message').trim(),mail=e.submitter?.value==='email';
   const body=`Hi Muhammad, I'm ${name}.\nI'd like to talk about: ${about}\n\n${msg}`;
-  if(e.submitter?.value==='email')location.href=`mailto:mfahad68558@gmail.com?subject=${encodeURIComponent(about+', from '+name)}&body=${encodeURIComponent(body)}`;
+  if(mail)location.href=`mailto:mfahad68558@gmail.com?subject=${encodeURIComponent(about+', from '+name)}&body=${encodeURIComponent(body)}`;
   else window.open('https://wa.me/923183368558?text='+encodeURIComponent(body),'_blank','noopener');
-  $('#sent').textContent=e.submitter?.value==='email'?'Your email app should open with the message ready. Press send there.':'WhatsApp should open with the message ready. Press send there.';
+  $('#sent').textContent=mail?'Your email app should open with the message ready. Press send there.':'WhatsApp should open with the message ready. Press send there.';
 });
+
+/* certificates open larger on the same page */
+const zoom=$$('[data-zoom]');
+if(zoom.length){
+  const d=document.createElement('dialog');d.innerHTML='<form method="dialog"><button class="btn dark">Close</button></form><img alt="">';document.body.append(d);
+  zoom.forEach(a=>a.addEventListener('click',e=>{e.preventDefault();const t=$('img',a),i=$('img',d);i.src=a.href;i.alt=t.alt;d.showModal()}));
+  d.addEventListener('click',e=>{if(e.target===d)d.close()});
+}
+
+/* the two tapes slide as the contents section passes */
+const toc=$('.toc');
+if(toc&&!calm){const run=()=>toc.style.setProperty('--s',Math.round(clamp(innerHeight-toc.getBoundingClientRect().top,0,1600)*.35));addEventListener('scroll',()=>requestAnimationFrame(run),{passive:true});run()}
 }
