@@ -354,7 +354,7 @@ dialog form{display:block;text-align:right;padding:10px}
 .toc li a:hover span{color:var(--coral)}
 .toc em{font:400 1.35rem Brush,cursive;letter-spacing:0;color:var(--burnt)}
 .tape{position:absolute;left:58%;width:1500px;padding:9px 0;background:var(--coral);color:#0b0b0b;font-weight:700;font-size:1.125rem;white-space:nowrap;overflow:hidden;word-spacing:.35em}
-.t1{top:16%;rotate:41deg;transform-origin:0 0}
+.t1{top:-6%;rotate:41deg;transform-origin:0 0}
 .t2{top:96%;left:63%;rotate:-39deg;transform-origin:0 100%}
 .tape span{display:block;translate:calc(var(--s,0)*-1px) 0}
 @media(max-width:1250px){.tape{display:none}}
