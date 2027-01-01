@@ -459,4 +459,5 @@ dialog form{display:block;text-align:right;padding:10px}
 .says figcaption span{color:var(--soft)}
 .says li:first-child figcaption span{color:#cfc7c3}
 @media(max-width:900px){.says ul{grid-template-columns:minmax(0,1fr)}.says li,.says li:first-child{grid-column:auto}}
+.forty{margin:0 0 18px}
 .gap{margin-bottom:clamp(28px,3.4vw,48px)}.next{margin-top:clamp(64px,8vw,112px)}
